@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ordering Communication Protocol</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--primary:#0F172A;--accent:#3B82F6;--green:#10B981;--yellow:#F59E0B;--red:#EF4444;--bg:#F8FAFC;--card:#fff;--border:#E2E8F0;--text:#1E293B;--muted:#64748B}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);padding:2rem;line-height:1.6}
+.container{max-width:1100px;margin:0 auto}
+h1{font-size:2.2rem;font-weight:800;color:var(--primary);margin-bottom:.25rem;letter-spacing:-.02em}
+.subtitle{color:var(--muted);font-size:1rem;margin-bottom:2rem}
+
+/* Loading state */
+#loading{text-align:center;padding:4rem;color:var(--muted);font-size:1.1rem}
+
+/* Directory */
+.dir-section{background:var(--card);border-radius:16px;padding:2rem;margin-bottom:2rem;box-shadow:0 2px 8px rgba(0,0,0,.06);border:2px solid var(--border)}
+.dir-section h2{font-size:1.3rem;font-weight:800;color:var(--primary);margin-bottom:.25rem}
+.dir-section .dir-sub{font-size:.88rem;color:var(--muted);margin-bottom:1.25rem}
+.dir-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.875rem}
+.dir-card{border-radius:10px;padding:1rem;border:2px solid}
+.dir-card .dc-label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.35rem}
+.dir-card .dc-email{font-family:monospace;font-size:.9rem;font-weight:700;color:var(--primary);margin-bottom:.4rem;word-break:break-all}
+.dir-card .dc-fn{font-size:.82rem;font-weight:700;margin-bottom:.3rem}
+.dir-card .dc-people{font-size:.79rem;color:#475569;line-height:1.5;margin-bottom:.4rem}
+.dir-card .dc-use{font-size:.79rem;line-height:1.5}
+.dc-ops{background:#EFF6FF;border-color:#BFDBFE}.dc-ops .dc-label{color:#1D4ED8}.dc-ops .dc-fn{color:#1D4ED8}.dc-ops .dc-use{color:#1E3A8A}
+.dc-req{background:#F0FDF4;border-color:#A7F3D0}.dc-req .dc-label{color:#065F46}.dc-req .dc-fn{color:#065F46}.dc-req .dc-use{color:#064E3B}
+.dc-prod{background:#FEF3C7;border-color:#FCD34D}.dc-prod .dc-label{color:#92400E}.dc-prod .dc-fn{color:#92400E}.dc-prod .dc-use{color:#78350F}
+.dc-gen{background:#F5F3FF;border-color:#DDD6FE}.dc-gen .dc-label{color:#5B21B6}.dc-gen .dc-fn{color:#5B21B6}.dc-gen .dc-use{color:#4C1D95}
+.dir-note{margin-top:1rem;padding:.75rem 1rem;background:#FEE2E2;border:2px solid #FCA5A5;border-radius:8px;font-size:.84rem;color:#991B1B}
+
+/* Purpose box */
+.purpose{background:linear-gradient(135deg,#EFF6FF,#DBEAFE);border-radius:16px;padding:1.75rem;margin-bottom:2rem;border:2px solid var(--accent)}
+.purpose h2{color:#1E40AF;margin-bottom:.75rem;font-size:1.3rem}
+.purpose p{color:var(--text);margin-bottom:1rem;line-height:1.7;font-size:.95rem}
+.benefit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.75rem;margin-bottom:1.25rem}
+.benefit-box{background:#fff;padding:.875rem;border-radius:8px;border-left:4px solid var(--green)}
+.benefit-box .bb-title{font-weight:700;color:#065F46;margin-bottom:.25rem;font-size:.9rem}
+.benefit-box .bb-desc{font-size:.83rem;color:var(--muted)}
+.bypass-box{background:#FEE2E2;border:2px solid var(--red);border-radius:12px;padding:1.25rem;margin-top:1rem}
+.bypass-box h3{color:#DC2626;margin-bottom:.875rem;font-size:1.1rem;display:flex;align-items:center;gap:.5rem}
+.bypass-item{display:flex;gap:.875rem;align-items:flex-start;margin-bottom:.75rem}
+.bypass-num{flex-shrink:0;width:36px;height:36px;background:#DC2626;color:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700}
+.bypass-item .bi-title{font-weight:700;color:#991B1B;margin-bottom:.2rem;font-size:.9rem}
+.bypass-item .bi-desc{color:#7F1D1D;font-size:.85rem;line-height:1.5}
+.process-win{background:#D1FAE5;border:2px solid var(--green);border-radius:12px;padding:1.25rem;margin-top:1rem}
+.process-win h4{font-weight:700;color:#065F46;margin-bottom:.5rem}
+.process-win p{font-size:.88rem;color:#064E3B;line-height:1.8}
+
+/* Issue selector */
+.issue-selector{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.875rem;margin-bottom:2.5rem}
+.issue-card{background:var(--card);border:2px solid var(--border);border-radius:12px;padding:1.25rem;cursor:pointer;transition:all .25s;position:relative;overflow:hidden}
+.issue-card::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;background:var(--accent);transform:scaleY(0);transition:transform .25s}
+.issue-card:hover,.issue-card.active{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 8px 20px rgba(59,130,246,.15)}
+.issue-card:hover::before,.issue-card.active::before{transform:scaleY(1)}
+.issue-card.active{background:linear-gradient(135deg,#EFF6FF,#DBEAFE)}
+.ic-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;margin-bottom:.75rem;font-weight:700}
+.ic-title{font-size:.95rem;font-weight:700;color:var(--primary);margin-bottom:.25rem}
+.ic-desc{font-size:.8rem;color:var(--muted)}
+
+/* Flow panels */
+.flow{display:none;background:var(--card);border-radius:16px;padding:2rem;box-shadow:0 4px 6px rgba(0,0,0,.05);animation:fadeUp .35s ease}
+.flow.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.flow-header{display:flex;align-items:center;gap:.875rem;margin-bottom:1.75rem;padding-bottom:1.25rem;border-bottom:2px solid var(--border)}
+.fh-icon{width:56px;height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.7rem;flex-shrink:0}
+.fh-title h2{font-size:1.6rem;font-weight:800;color:var(--primary);margin-bottom:.2rem}
+.fh-title p{color:var(--muted);font-size:.9rem}
+
+/* Email chip */
+.email-chip{display:inline-block;font-family:monospace;font-size:.85rem;font-weight:700;padding:.3rem .75rem;border-radius:6px;margin:.15rem 0;cursor:pointer;transition:opacity .15s}
+.email-chip:hover{opacity:.8}
+.chip-ops{background:#DBEAFE;color:#1D4ED8}
+.chip-req{background:#D1FAE5;color:#065F46}
+.chip-prod{background:#FEF3C7;color:#92400E}
+
+/* Info boxes */
+.info-box{border-radius:12px;padding:1.25rem;margin-bottom:1.25rem;border:2px solid}
+.info-warn{background:#FEF3C7;border-color:#FCD34D}
+.info-warn h4{color:#92400E;font-weight:700;margin-bottom:.75rem;display:flex;align-items:center;gap:.4rem}
+.info-danger{background:#FEE2E2;border-color:#FCA5A5}
+.info-danger h4,.info-danger .di-title{color:#991B1B}
+.info-blue{background:#EFF6FF;border-color:#BFDBFE}
+.info-blue h4{color:#1E40AF}
+.info-green{background:#D1FAE5;border-color:#6EE7B7}
+.info-green h4{color:#065F46}
+.info-box ul{padding-left:1.2rem}
+.info-box li{font-size:.88rem;line-height:1.7;color:#334155}
+.info-box li::marker{color:var(--yellow)}
+
+/* Decision node */
+.d-node{margin-bottom:1.75rem;padding-left:2rem;position:relative}
+.d-node::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--accent),transparent)}
+.node-tag{display:inline-block;font-family:monospace;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);background:#EFF6FF;padding:.2rem .65rem;border-radius:6px;margin-bottom:.6rem}
+.node-q{font-size:1.1rem;font-weight:700;color:var(--primary);margin-bottom:.875rem}
+.opt{display:flex;align-items:flex-start;gap:.65rem;padding:.875rem;background:var(--bg);border:2px solid var(--border);border-radius:10px;margin-bottom:.5rem;transition:border-color .15s}
+.opt:hover{border-color:var(--accent)}
+.opt-badge{flex-shrink:0;width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.82rem}
+.ob-yes{background:#D1FAE5;color:#10B981}
+.ob-no{background:#FEE2E2;color:#EF4444}
+.opt-label{font-weight:700;color:var(--primary);font-size:.88rem;margin-bottom:.15rem}
+.opt-desc{font-size:.82rem;color:var(--muted);line-height:1.5}
+
+/* Action box */
+.action-box{background:linear-gradient(135deg,#F0FDF4,#DCFCE7);border:2px solid #86EFAC;border-radius:12px;padding:1.25rem;margin-top:1.25rem}
+.ab-label{display:flex;align-items:center;gap:.4rem;font-weight:700;color:#166534;margin-bottom:.875rem;font-size:1rem}
+.ab-label::before{content:'→';font-size:1.3rem}
+.ab-step{display:flex;align-items:flex-start;gap:.65rem;margin-bottom:.4rem;color:#166534;font-size:.88rem}
+.ab-num{flex-shrink:0;width:22px;height:22px;border-radius:5px;background:#22C55E;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.78rem}
+
+/* Chain steps */
+.chain{display:flex;flex-direction:column;gap:.65rem;margin-bottom:1.25rem}
+.chain-step{display:flex;align-items:flex-start;gap:.65rem;padding:.875rem;background:#fff;border:2px solid var(--border);border-radius:8px}
+.cs-num{flex-shrink:0;width:26px;height:26px;border-radius:6px;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.82rem}
+.cs-title{font-weight:700;font-size:.88rem;margin-bottom:.15rem}
+.cs-desc{font-size:.82rem;color:var(--muted);line-height:1.5}
+
+/* Outcome grid */
+.outcome-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.75rem;margin-top:.875rem}
+.outcome-box{padding:.875rem;border-radius:8px;border-left:4px solid}
+.oc-green{background:#F0FDF4;border-color:#10B981}
+.oc-red{background:#FEE2E2;border-color:#EF4444}
+.oc-yellow{background:#FFFBEB;border-color:#F59E0B}
+.outcome-box .ot{font-weight:700;font-size:.85rem;margin-bottom:.25rem}
+.outcome-box .od{font-size:.8rem;color:var(--muted);line-height:1.5}
+
+/* Deadline table */
+.dl-row{display:flex;justify-content:space-between;align-items:center;padding:.5rem .75rem;border-radius:6px;margin-bottom:.3rem;font-size:.88rem}
+.dl-row:nth-child(odd){background:#F1F5F9}
+.dl-label{color:var(--muted)}
+.dl-time{font-weight:700;font-family:monospace;font-size:.9rem}
+.dl-time.red{color:#DC2626}.dl-time.yellow{color:#D97706}.dl-time.green{color:#059669}
+
+/* Ref table */
+.ref-table{width:100%;border-collapse:collapse;margin-top:1.25rem;font-size:.85rem}
+.ref-table th{background:#F1F5F9;padding:.65rem .875rem;text-align:left;border:2px solid var(--border);font-weight:700}
+.ref-table td{padding:.65rem .875rem;border:2px solid var(--border);vertical-align:top;line-height:1.5}
+.ref-table tr:nth-child(even) td{background:#F8FAFC}
+
+/* Subject box */
+.subject-box{background:#F1F5F9;border:1px solid var(--border);border-radius:6px;padding:.5rem .75rem;font-family:monospace;font-size:.88rem;color:#1D4ED8;margin:.3rem 0;display:inline-block}
+.subject-eg{font-size:.78rem;color:var(--muted);margin-top:.15rem}
+
+@media(max-width:680px){body{padding:1rem}.issue-selector{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>Ordering Communication Protocol</h1>
+<p class="subtitle">Spaccio East Operations — Select an issue type or review the directory below</p>
+
+<div id="loading">Loading content…</div>
+<div id="site-content" style="display:none">
+
+<!-- EMAIL DIRECTORY (injected by JS) -->
+<div class="dir-section" id="dir-section">
+  <h2>📬 Email Directory</h2>
+  <p class="dir-sub">Use the correct inbox for every communication. Wrong inbox = delays, missed accountability, and system fragmentation.</p>
+  <div class="dir-grid" id="dir-grid"></div>
+  <div class="dir-note">
+    <strong>⚠️ Note on spaccio@terroni.com:</strong> The current protocol gives all department heads access to this inbox — whoever opens it is considered accountable. This is acknowledged as messy. Until restructured, use the specific inboxes above for all operational matters.
+  </div>
+</div>
+
+<!-- PURPOSE -->
+<div class="purpose">
+  <h2>Purpose of This Protocol</h2>
+  <p>Clear, consistent pathways for handling operational issues. When everyone follows the same process using the right channels, we can diagnose issues faster, fix root causes instead of symptoms, and build trust with locations through consistent, predictable service.</p>
+  <div class="benefit-grid">
+    <div class="benefit-box"><div class="bb-title">✓ Diagnose Issues Faster</div><div class="bb-desc">Trace problems to their source within hours, not days</div></div>
+    <div class="benefit-box"><div class="bb-title">✓ Course Correct Quickly</div><div class="bb-desc">Fix root causes instead of just symptoms</div></div>
+    <div class="benefit-box"><div class="bb-title">✓ Reduce Rework</div><div class="bb-desc">Less firefighting, more executing</div></div>
+    <div class="benefit-box"><div class="bb-title">✓ Build Trust</div><div class="bb-desc">Locations receive consistent, predictable service</div></div>
+  </div>
+  <div class="bypass-box">
+    <h3>⚠ Consequences of Bypassing These Processes</h3>
+    <div class="bypass-item"><div class="bypass-num">1</div><div><div class="bi-title">Loss of Audit Trail</div><div class="bi-desc">Phone calls and side channels leave no record. When issues arise, we can't trace what was promised, who approved it, or when it occurred.</div></div></div>
+    <div class="bypass-item"><div class="bypass-num">2</div><div><div class="bi-title">System Fragmentation</div><div class="bi-desc">Pick sheets don't match invoices. Invoices don't match what was delivered. No one knows the true final state.</div></div></div>
+    <div class="bypass-item"><div class="bypass-num">3</div><div><div class="bi-title">Reactive Firefighting</div><div class="bi-desc">Teams spend hours reconstructing what happened instead of preventing recurrence.</div></div></div>
+    <div class="bypass-item"><div class="bypass-num">4</div><div><div class="bi-title">Hidden Operational Costs</div><div class="bi-desc">Labor hours on manual reconciliation. Excess credits. Emergency production. Extra delivery trips. These costs are invisible but real.</div></div></div>
+    <div class="bypass-item"><div class="bypass-num">5</div><div><div class="bi-title">Same Problems Repeat</div><div class="bi-desc">Without documentation and pattern tracking, the same issues recur weekly. We fix the symptom but never the cause.</div></div></div>
+  </div>
+  <div class="process-win">
+    <h4>✓ What Happens When We Follow the Process</h4>
+    <p><strong>Speed:</strong> Issues resolved in hours, not days &nbsp;·&nbsp; <strong>Clarity:</strong> Everyone has the same information &nbsp;·&nbsp; <strong>Fairness:</strong> Decisions based on data &nbsp;·&nbsp; <strong>Learning:</strong> Patterns emerge, root causes get fixed</p>
+  </div>
+</div>
+
+<!-- DEADLINES CARD (injected by JS) -->
+<div class="dir-section" id="deadlines-section">
+  <h2>⏰ Critical Deadlines</h2>
+  <p class="dir-sub">All deadlines apply to Spaccio East. Missing deadlines delays next-day delivery and may result in late fees.</p>
+  <div id="deadlines-list"></div>
+  <div class="dir-note" id="fee-notice"></div>
+</div>
+
+<!-- ISSUE SELECTOR -->
+<div class="issue-selector">
+  <div class="issue-card" data-issue="missing">
+    <div class="ic-icon" style="background:#DBEAFE">📦</div>
+    <div class="ic-title">Missing Item</div>
+    <div class="ic-desc">Item claimed missing by location</div>
+  </div>
+  <div class="issue-card" data-issue="credit">
+    <div class="ic-icon" style="background:#D1FAE5">💳</div>
+    <div class="ic-title">Credit Request</div>
+    <div class="ic-desc">Location requesting credit or refund</div>
+  </div>
+  <div class="issue-card" data-issue="quality">
+    <div class="ic-icon" style="background:#FEE2E2">⚠️</div>
+    <div class="ic-title">Quality Control</div>
+    <div class="ic-desc">Quality issue or product return</div>
+  </div>
+  <div class="issue-card" data-issue="adhoc">
+    <div class="ic-icon" style="background:#FEF3C7">📝</div>
+    <div class="ic-title">Ad Hoc Order</div>
+    <div class="ic-desc">Special or last-minute order request</div>
+  </div>
+  <div class="issue-card" data-issue="incorrect">
+    <div class="ic-icon" style="background:#E0E7FF">🔄</div>
+    <div class="ic-title">Incorrect Order</div>
+    <div class="ic-desc">PAR, units vs cases, or late changes</div>
+  </div>
+</div>
+
+<!-- ========== MISSING ITEM ========== -->
+<div class="flow" id="missing">
+  <div class="flow-header">
+    <div class="fh-icon" style="background:#DBEAFE">📦</div>
+    <div class="fh-title"><h2>Missing Item</h2><p>Location reports they did not receive an item from their order</p></div>
+  </div>
+  <div style="margin-bottom:1rem;padding:.75rem 1rem;background:#EFF6FF;border:2px solid #BFDBFE;border-radius:10px;font-size:.88rem">
+    <strong style="color:#1D4ED8">📬 Submit to:</strong> <span class="email-chip chip-ops" id="missing-ops-email"></span>
+    <span style="color:#475569;margin-left:.5rem" id="missing-ops-people"></span>
+  </div>
+  <div class="info-box info-warn">
+    <h4>⚠ CRITICAL: Verify Before Submitting a Claim</h4>
+    <ul id="missing-verify-list"></ul>
+    <div style="margin-top:.875rem;padding:.875rem;background:#fff;border-radius:8px;border-left:4px solid #DC2626;font-size:.85rem;color:#7F1D1D">
+      <strong style="color:#991B1B">Impact of False Claims:</strong> We respond with urgency to every claim, which means false claims cause unnecessary upheaval for production, receiving, drivers, and the ops team. The onus is on locations to verify before submitting.
+    </div>
+  </div>
+  <div class="d-node">
+    <div class="node-tag">Step 1: Check Pick Sheet</div>
+    <div class="node-q">Was the item on the pick sheet?</div>
+    <div class="opt"><div class="opt-badge ob-yes">YES</div><div><div class="opt-label">Item was on pick sheet</div><div class="opt-desc">Item was confirmed for shipment → Proceed to Step 2A</div></div></div>
+    <div class="opt"><div class="opt-badge ob-no">NO</div><div><div class="opt-label">Item was NOT on pick sheet</div><div class="opt-desc">Item was never confirmed/invoiced → Proceed to Step 2B</div></div></div>
+  </div>
+  <div class="d-node">
+    <div class="node-tag">Step 2A: If Item WAS on Pick Sheet — Chain of Custody</div>
+    <div class="node-q">Verify each link in the chain</div>
+    <div class="chain">
+      <div class="chain-step"><div class="cs-num" style="background:#3B82F6">1</div><div><div class="cs-title">Picker Sign-Off</div><div class="cs-desc">Did pickers sign off confirming item was staged and ready for shipment?</div></div></div>
+      <div class="chain-step"><div class="cs-num" style="background:#3B82F6">2</div><div><div class="cs-title">Receiving / Loading</div><div class="cs-desc">Did receiving team confirm item was loaded onto the truck?</div></div></div>
+      <div class="chain-step"><div class="cs-num" style="background:#3B82F6">3</div><div><div class="cs-title">Driver Sign-Off</div><div class="cs-desc">Check driver confirmation in OptimoRoute — loaded quantity matches pick sheet?</div></div></div>
+      <div class="chain-step"><div class="cs-num" style="background:#3B82F6">4</div><div><div class="cs-title">Proof of Delivery</div><div class="cs-desc">Review delivery photos, timestamps, and driver notes in OptimoRoute</div></div></div>
+    </div>
+    <div class="outcome-grid">
+      <div class="outcome-box oc-red"><div class="ot">Full chain intact</div><div class="od">Item likely misplaced at location or delivery error</div></div>
+      <div class="outcome-box oc-yellow"><div class="ot">Signed by pickers, not confirmed loaded</div><div class="od">Staged but never left building → receiving/loading issue</div></div>
+      <div class="outcome-box oc-red"><div class="ot">NOT signed by pickers</div><div class="od">Never staged → production/picking issue despite being on pick sheet</div></div>
+    </div>
+  </div>
+  <div class="d-node">
+    <div class="node-tag">Step 2B: If Item was NOT on Pick Sheet — Communication Breakdown</div>
+    <div class="node-q">Where did communication break?</div>
+    <div class="info-box info-blue" style="margin-bottom:1rem">
+      <h4>Root Cause Investigation</h4>
+      <ul>
+        <li>Was item included in the original order? Submitted before the 3 PM cutoff?</li>
+        <li>Was there an adjustment email? Did it include proper CCs to <span class="email-chip chip-req" id="missing-req-email-2b" style="font-size:.78rem"></span>?</li>
+        <li>Did adjustment reach the right people in time for pick sheet/invoice update?</li>
+      </ul>
+    </div>
+    <div class="outcome-grid">
+      <div class="outcome-box oc-red"><div class="ot">Location never ordered it</div><div class="od">Not in original submission, no adjustment → cannot claim as "missing"</div></div>
+      <div class="outcome-box oc-yellow"><div class="ot">Adjustment sent but wrong CCs</div><div class="od">Email went to wrong inbox → training needed on email protocol</div></div>
+      <div class="outcome-box oc-yellow"><div class="ot">Adjustment sent after cutoff</div><div class="od">Too late for pick sheet update → not guaranteed</div></div>
+      <div class="outcome-box oc-green"><div class="ot">Correct email, on time — not processed internally</div><div class="od">Ops error → internal process breakdown, escalate internally</div></div>
+    </div>
+    <div class="info-box info-danger" style="margin-top:1rem">
+      <h4 style="color:#991B1B;font-weight:700;margin-bottom:.5rem">⚠ Forward to Ops for Validation</h4>
+      <p style="font-size:.88rem;color:#7F1D1D;line-height:1.6">When item is not on pick sheet, forward all related communications to <span class="email-chip chip-ops" id="missing-ops-email-2b" style="font-size:.78rem"></span> for validation.</p>
+    </div>
+  </div>
+  <div class="action-box">
+    <div class="ab-label">Ops Action — <span id="missing-ops-action-email"></span></div>
+    <div class="ab-step"><div class="ab-num">1</div><span>Verify item status on pick sheet (on / not on)</span></div>
+    <div class="ab-step"><div class="ab-num">2</div><span>If ON: check full chain of custody (picker → receiving → driver → OptimoRoute)</span></div>
+    <div class="ab-step"><div class="ab-num">3</div><span>If NOT ON: investigate communication breakdown (order submission, emails, CCs, timing)</span></div>
+    <div class="ab-step"><div class="ab-num">4</div><span>Respond to location with clear explanation of what happened</span></div>
+    <div class="ab-step"><div class="ab-num">5</div><span>If legitimately missing: issue replacement or credit immediately</span></div>
+    <div class="ab-step"><div class="ab-num">6</div><span>Log incident and root cause for pattern tracking</span></div>
+  </div>
+</div>
+
+<!-- ========== CREDIT REQUEST ========== -->
+<div class="flow" id="credit">
+  <div class="flow-header">
+    <div class="fh-icon" style="background:#D1FAE5">💳</div>
+    <div class="fh-title"><h2>Credit Request</h2><p>Location submitting a request for credit or refund</p></div>
+  </div>
+  <div style="margin-bottom:1rem;padding:.75rem 1rem;background:#EFF6FF;border:2px solid #BFDBFE;border-radius:10px;font-size:.88rem">
+    <strong style="color:#1D4ED8">📬 Submit to:</strong> <span class="email-chip chip-ops" id="credit-ops-email"></span>
+    <span style="color:#475569;margin-left:.5rem" id="credit-ops-people"></span>
+  </div>
+  <div style="background:linear-gradient(135deg,#DBEAFE,#BFDBFE);border:3px solid #3B82F6;border-radius:12px;padding:1.5rem;margin-bottom:1.5rem">
+    <div style="font-weight:800;color:#1E40AF;margin-bottom:.75rem;font-size:1.2rem">ℹ️ Credit Policy — 2 Scenarios Only</div>
+    <div style="display:grid;gap:.75rem">
+      <div style="background:#fff;padding:1rem;border-radius:8px;border-left:5px solid #10B981"><div style="font-weight:700;color:#065F46;margin-bottom:.3rem">1. Spaccio East cannot rectify within <span class="credit-submit-window"></span></div><div style="font-size:.85rem;color:#064E3B">Issue is at Spaccio East's fault AND we cannot provide a replacement or solution within <span class="credit-submit-window"></span> of the claim.</div></div>
+      <div style="background:#fff;padding:1rem;border-radius:8px;border-left:5px solid #10B981"><div style="font-weight:700;color:#065F46;margin-bottom:.3rem">2. Approved Quality Control issue</div><div style="font-size:.85rem;color:#064E3B">QC claim submitted with proper documentation (photos, within <span class="credit-submit-window"></span> window) and Ops verifies the quality issue is legitimate.</div></div>
+    </div>
+    <div style="margin-top:.875rem;padding:.875rem;background:#FEF3C7;border:2px solid #F59E0B;border-radius:8px;font-size:.85rem;color:#78350F">
+      <strong>Credits are not automatic.</strong> Our first priority is always to fix the issue quickly. Credits are a last resort when we cannot provide a timely solution or when quality standards were not met.
+    </div>
+  </div>
+  <div class="info-box info-warn">
+    <h4>⚠ Required Information</h4>
+    <ul>
+      <li>Delivery date</li>
+      <li>Item name and quantity</li>
+      <li>Reason for credit request</li>
+      <li>Photos (if applicable)</li>
+    </ul>
+    <div style="margin-top:.75rem;display:inline-block;background:#EFF6FF;color:#3B82F6;padding:.4rem .875rem;border-radius:8px;font-weight:700;font-size:.85rem">⏱ Submit within <span class="credit-submit-window"></span> of delivery</div>
+  </div>
+  <div class="action-box">
+    <div class="ab-label">Ops Action — <span id="credit-ops-action-email"></span></div>
+    <div class="ab-step"><div class="ab-num">1</div><span>Review request against pick sheet and invoice</span></div>
+    <div class="ab-step"><div class="ab-num">2</div><span>Verify claim (check photos, delivery records, OptimoRoute)</span></div>
+    <div class="ab-step"><div class="ab-num">3</div><span>Make decision: approve / deny / escalate</span></div>
+    <div class="ab-step"><div class="ab-num">4</div><span>Respond to location within <strong><span class="credit-response-window"></span></strong></div>
+  </div>
+</div>
+
+<!-- ========== QUALITY CONTROL ========== -->
+<div class="flow" id="quality">
+  <div class="flow-header">
+    <div class="fh-icon" style="background:#FEE2E2">⚠️</div>
+    <div class="fh-title"><h2>Quality Control</h2><p>Product quality issue or return request</p></div>
+  </div>
+  <div style="margin-bottom:1rem;padding:.75rem 1rem;background:#EFF6FF;border:2px solid #BFDBFE;border-radius:10px;font-size:.88rem">
+    <strong style="color:#1D4ED8">📬 Submit to:</strong> <strong>Google Form</strong> (auto-notifies <span class="email-chip chip-ops" id="qc-ops-email" style="font-size:.78rem"></span> + Executive Chefs)
+    <span style="display:block;margin-top:.3rem;color:#DC2626;font-weight:700;font-size:.82rem">⚠ Google Form ONLY — do not submit QC claims by email</span>
+  </div>
+  <div class="d-node">
+    <div class="node-tag">Step 1: Location Submits Quality Alert</div>
+    <div class="node-q">Required in the Google Form submission</div>
+    <div class="info-box info-blue">
+      <h4>Mandatory Fields</h4>
+      <ul>
+        <li>When item was received (delivery date and time)</li>
+        <li>Description of the quality issue (undercooked, overbaked, texture, taste, appearance, etc.)</li>
+        <li>Quantity compromised (units/cases affected)</li>
+        <li>When the issue was noticed (date/time)</li>
+        <li>Impact (customer experience, service, menu availability, etc.)</li>
+        <li>Photos — clear images showing the quality issue (mandatory)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="d-node">
+    <div class="node-tag">Step 2: Executive Chefs + Ops Managers Investigate</div>
+    <div class="node-q">Internal review process</div>
+    <div class="chain">
+      <div class="chain-step"><div class="cs-num" style="background:#F59E0B">1</div><div><div class="cs-title">Review location's report</div><div class="cs-desc">Examine photos, timeline, and impact description</div></div></div>
+      <div class="chain-step"><div class="cs-num" style="background:#F59E0B">2</div><div><div class="cs-title">Check production records</div><div class="cs-desc">Batch info, production date, ingredients, process used</div></div></div>
+      <div class="chain-step"><div class="cs-num" style="background:#F59E0B">3</div><div><div class="cs-title">Batch verification</div><div class="cs-desc">Did the same batch go to other locations? Any other complaints?</div></div></div>
+      <div class="chain-step"><div class="cs-num" style="background:#F59E0B">4</div><div><div class="cs-title">Determine root cause</div><div class="cs-desc">Production issue vs. handling/storage issue at the location</div></div></div>
+      <div class="chain-step"><div class="cs-num" style="background:#F59E0B">5</div><div><div class="cs-title">Decide course of action</div><div class="cs-desc">Replacement, credit, process correction, training, or denial</div></div></div>
+    </div>
+  </div>
+  <div class="d-node">
+    <div class="node-tag">Step 3: Decision & Communication</div>
+    <div class="node-q">Possible outcomes</div>
+    <div class="outcome-grid">
+      <div class="outcome-box oc-red"><div class="ot">Product Compromised — Production Fault</div><div class="od">Credit will be issued via <span id="qc-ops-credit-email"></span></div></div>
+      <div class="outcome-box oc-yellow"><div class="ot">Not Compromised — Handling Issue</div><div class="od">Provide guidance, no credit issued</div></div>
+      <div class="outcome-box oc-green"><div class="ot">Replacement Offered</div><div class="od">Issue confirmed, replacement within 24 hours — no credit needed</div></div>
+      <div class="outcome-box oc-yellow"><div class="ot">More Information Needed</div><div class="od">Additional photos, timeline, or details requested</div></div>
+    </div>
+  </div>
+  <div class="action-box">
+    <div class="ab-label">If Product Confirmed Compromised</div>
+    <div class="ab-step"><div class="ab-num">1</div><span>Exec Chefs / Ops Managers confirm in email thread that product was compromised</span></div>
+    <div class="ab-step"><div class="ab-num">2</div><span>Ops team at <span id="qc-ops-action-email" style="font-family:monospace;font-size:.85rem"></span> processes credit</span></div>
+    <div class="ab-step"><div class="ab-num">3</div><span>Credit applied to location's next invoice</span></div>
+    <div class="ab-step"><div class="ab-num">4</div><span>Ops confirms credit issuance in email thread</span></div>
+    <div class="ab-step"><div class="ab-num">5</div><span>Log incident for production feedback and pattern tracking</span></div>
+  </div>
+</div>
+
+<!-- ========== AD HOC ========== -->
+<div class="flow" id="adhoc">
+  <div class="flow-header">
+    <div class="fh-icon" style="background:#FEF3C7">📝</div>
+    <div class="fh-title"><h2>Ad Hoc Order</h2><p>Special or last-minute order request</p></div>
+  </div>
+  <div style="margin-bottom:1rem;padding:.75rem 1rem;background:#F0FDF4;border:2px solid #A7F3D0;border-radius:10px;font-size:.88rem">
+    <strong style="color:#065F46">📬 Submit to:</strong> <span class="email-chip chip-req" id="adhoc-req-email"></span>
+    <span style="color:#475569;margin-left:.5rem" id="adhoc-req-people"></span>
+    <br><span style="font-size:.8rem;color:#475569;margin-top:.3rem;display:block"><strong>Subject:</strong> <span id="adhoc-subject-format"></span> &nbsp; e.g. <em id="adhoc-subject-example"></em></span>
+  </div>
+  <div style="background:linear-gradient(135deg,#FEF3C7,#FDE68A);border:3px solid #F59E0B;border-radius:12px;padding:1.5rem;margin-bottom:1.5rem">
+    <div style="font-weight:800;color:#92400E;margin-bottom:.75rem;font-size:1.1rem">⚠️ Ad Hoc = Exceptional Circumstances Only</div>
+    <div style="background:#fff;padding:1rem;border-radius:8px;border-left:5px solid #DC2626;margin-bottom:.75rem;font-size:.88rem;color:#7F1D1D">
+      <strong style="color:#991B1B">We're noticing overuse.</strong> Ad hoc orders are being used too frequently to adjust orders. This defeats the purpose of PAR and standing orders, which exist so our production teams can plan accordingly. Frequent ad hoc use will be flagged and may result in a conversation with management.
+    </div>
+    <div style="background:#fff;padding:1rem;border-radius:8px;border-left:5px solid #DC2626;font-size:.88rem;color:#7F1D1D">
+      <strong style="color:#991B1B">Ad hoc orders are REQUESTS, not confirmed orders.</strong> Submitting does not mean it is confirmed. Requests must be confirmed by Department Chefs and Ops before the order is guaranteed.
+    </div>
+  </div>
+  <div class="d-node">
+    <div class="node-tag">Step 1: Submission Timing</div>
+    <div class="node-q">Was it submitted before <span class="adhoc-cutoff"></span>?</div>
+    <div class="opt"><div class="opt-badge ob-yes">BEFORE <span class="adhoc-cutoff"></span></div><div><div class="opt-label">Submitted by <span class="adhoc-cutoff"></span></div><div class="opt-desc">Will be reviewed by Chefs and Ops for next-day delivery</div></div></div>
+    <div class="opt"><div class="opt-badge ob-no">AFTER <span class="adhoc-cutoff"></span></div><div><div class="opt-label">Submitted after <span class="adhoc-cutoff"></span></div><div class="opt-desc">Subject to delivery confirmation — NOT confirmed for next day</div></div></div>
+  </div>
+  <div class="action-box">
+    <div class="ab-label">Workflow — <span id="adhoc-req-action-email"></span></div>
+    <div class="ab-step"><div class="ab-num">1</div><span>Email <strong id="adhoc-req-email-step"></strong> with subject: <em id="adhoc-subject-step"></em></span></div>
+    <div class="ab-step"><div class="ab-num">2</div><span>Submit before <span class="adhoc-cutoff"></span> for next-day consideration</span></div>
+    <div class="ab-step"><div class="ab-num">3</div><span>Chefs review and confirm feasibility based on production capacity</span></div>
+    <div class="ab-step"><div class="ab-num">4</div><span>Ops team confirms invoice and pick sheet updates are complete</span></div>
+  </div>
+  <div class="info-box info-warn" style="margin-top:1.25rem">
+    <h4>✓ When Ad Hoc Is Appropriate</h4>
+    <ul>
+      <li>Unexpected private event or large party booking</li>
+      <li>Emergency menu change due to ingredient shortage from your own suppliers</li>
+      <li>Equipment failure requiring menu adjustment</li>
+      <li>Press/media coverage or VIP visit requiring special items</li>
+    </ul>
+  </div>
+  <div class="info-box info-danger" style="margin-top:.75rem">
+    <h4 style="color:#991B1B;font-weight:700;margin-bottom:.5rem">❌ When NOT to Use Ad Hoc</h4>
+    <ul>
+      <li>Regular weekly ordering (use PAR and standing orders)</li>
+      <li>Items forgotten in original order (update PAR for next time)</li>
+      <li>Last-minute menu planning changes</li>
+      <li>Inventory mismanagement at your location</li>
+      <li>Routine adjustments to standing quantities (update your standing order document)</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ========== INCORRECT ORDER ========== -->
+<div class="flow" id="incorrect">
+  <div class="flow-header">
+    <div class="fh-icon" style="background:#E0E7FF">🔄</div>
+    <div class="fh-title"><h2>Incorrect Ordering</h2><p>PAR items, units vs cases, late changes, or ordering system misuse</p></div>
+  </div>
+  <div style="margin-bottom:1rem;padding:.75rem 1rem;background:#F0FDF4;border:2px solid #A7F3D0;border-radius:10px;font-size:.88rem">
+    <strong style="color:#065F46">📬 Submit adjustments to:</strong> <span class="email-chip chip-req" id="incorrect-req-email"></span>
+    <span style="color:#475569;margin-left:.5rem" id="incorrect-req-people"></span>
+    <br><span style="font-size:.8rem;color:#475569;margin-top:.3rem;display:block"><strong>Subject:</strong> <span id="incorrect-subject-format"></span> &nbsp; e.g. <em id="incorrect-subject-example"></em></span>
+  </div>
+  <div style="background:#FEE2E2;border:3px solid #EF4444;border-radius:12px;padding:1.25rem;margin-bottom:1.5rem;font-size:.9rem" id="late-fee-box">
+    <strong style="color:#991B1B;font-size:1rem" id="late-fee-label"></strong>
+    <p style="color:#7F1D1D;margin-top:.4rem;line-height:1.6" id="late-fee-desc"></p>
+  </div>
+  <div class="d-node">
+    <div class="node-tag">Identify Issue Type</div>
+    <div class="node-q">Which scenario applies?</div>
+    <div class="opt"><div><div class="opt-label">A — PAR items ordered via daily R365</div><div class="opt-desc">Bypassing the PAR document and ordering through the daily system</div></div></div>
+    <div class="opt"><div><div class="opt-label">B — Units vs Cases error</div><div class="opt-desc">Ordering units when item is case-only, or vice versa</div></div></div>
+    <div class="opt"><div><div class="opt-label">C — Standing order revised after Thursday 3 PM cutoff</div><div class="opt-desc">Changes to weekly standing orders submitted late</div></div></div>
+    <div class="opt"><div><div class="opt-label">D — PAR changes sent via email instead of updating PAR doc</div><div class="opt-desc">Sending email requests instead of updating the PAR document</div></div></div>
+    <div class="opt"><div><div class="opt-label">E — Direct chef-to-location changes (bypass)</div><div class="opt-desc">Production communicating changes without Ops visibility</div></div></div>
+  </div>
+  <div class="d-node">
+    <div class="node-tag">Scenarios A, C, D — Adjustments Email</div>
+    <div class="node-q">All three follow the same resolution path</div>
+    <div class="action-box">
+      <div class="ab-label">Resolution via <span id="incorrect-req-action-email"></span></div>
+      <div class="ab-step"><div class="ab-num">1</div><span>Email <strong id="incorrect-req-email-step"></strong> — Subject: <em id="incorrect-subject-step"></em></span></div>
+      <div class="ab-step"><div class="ab-num">2</div><span>Chefs review and confirm feasibility</span></div>
+      <div class="ab-step"><div class="ab-num">3</div><span>Ops confirms invoice and pick sheet updates</span></div>
+      <div class="ab-step"><div class="ab-num">4</div><span>Ops sends final confirmation to location with approved changes</span></div>
+      <div class="ab-step"><div class="ab-num">5</div><span>Incident logged for pattern tracking</span></div>
+    </div>
+  </div>
+  <div class="d-node">
+    <div class="node-tag">Scenario B — Units vs Cases Error</div>
+    <div class="action-box">
+      <div class="ab-label">Correction Process</div>
+      <div class="ab-step"><div class="ab-num">1</div><span>Ops corrects order to proper unit/case quantity</span></div>
+      <div class="ab-step"><div class="ab-num">2</div><span>Update pick sheet and invoice with corrected amount</span></div>
+      <div class="ab-step"><div class="ab-num">3</div><span>Email location with clarification of correct unit of measure</span></div>
+      <div class="ab-step"><div class="ab-num">4</div><span>Repeat issue (3+ times in 30 days): flag in system for manager review</span></div>
+    </div>
+  </div>
+  <div class="d-node">
+    <div class="node-tag">Scenario E — Chef Direct Communication Bypass</div>
+    <div class="action-box">
+      <div class="ab-label">Internal Correction</div>
+      <div class="ab-step"><div class="ab-num">1</div><span>Production team member flags issue to Ops</span></div>
+      <div class="ab-step"><div class="ab-num">2</div><span>Ops updates pick sheet and invoice to match what was communicated</span></div>
+      <div class="ab-step"><div class="ab-num">3</div><span>Ops sends confirmation email to location (closing the loop)</span></div>
+      <div class="ab-step"><div class="ab-num">4</div><span>Pattern continues → escalate to department lead</span></div>
+    </div>
+  </div>
+  <table class="ref-table">
+    <tr><th>Scenario</th><th>Resolution Path</th><th>Confirmation Required</th></tr>
+    <tr><td><strong>A, C, D</strong><br><span style="font-size:.8rem;color:#64748B">PAR via 365, Late Changes, Email PAR Changes</span></td><td>Email <span id="incorrect-table-req-email"></span> — Adjustment subject format</td><td>Chefs confirm → Ops confirms</td></tr>
+    <tr><td><strong>B</strong><br><span style="font-size:.8rem;color:#64748B">Units vs Cases</span></td><td>Ops corrects to proper unit/case</td><td>Ops emails clarification + tracks repeats</td></tr>
+    <tr><td><strong>E</strong><br><span style="font-size:.8rem;color:#64748B">Chef Direct Contact</span></td><td>Update systems retroactively + coach production</td><td>Ops confirms to location after system update</td></tr>
+  </table>
+</div>
+
+</div><!-- /site-content -->
+</div><!-- /container -->
+
+<script>
+async function loadContent() {
+  try {
+    const res = await fetch('/content.json?v=' + Date.now());
+    if (!res.ok) throw new Error('Failed to load');
+    const c = await res.json();
+    applyContent(c);
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('site-content').style.display = 'block';
+  } catch(e) {
+    document.getElementById('loading').textContent = 'Error loading content. Please refresh.';
+  }
+}
+
+function applyContent(c) {
+  const dir = c.email_directory;
+  const wf = c.workflows;
+  const fees = c.fees;
+
+  // --- Email Directory ---
+  const dirMap = [
+    { key: 'ops',        cls: 'dc-ops' },
+    { key: 'requests',   cls: 'dc-req' },
+    { key: 'production', cls: 'dc-prod' },
+    { key: 'general',    cls: 'dc-gen' },
+  ];
+  const grid = document.getElementById('dir-grid');
+  grid.innerHTML = dirMap.map(({key, cls}) => {
+    const d = dir[key];
+    return `<div class="dir-card ${cls}">
+      <div class="dc-label">${d.label}</div>
+      <div class="dc-email">${d.address}</div>
+      <div class="dc-fn">${d.inbox_name}</div>
+      <div class="dc-people">${d.people}</div>
+      <div class="dc-use">Use for: ${d.uses}</div>
+    </div>`;
+  }).join('');
+
+  // --- Deadlines ---
+  const dlList = document.getElementById('deadlines-list');
+  dlList.innerHTML = c.deadlines.map(d =>
+    `<div class="dl-row"><span class="dl-label">${d.label}</span><span class="dl-time ${d.color}">${d.time}</span></div>`
+  ).join('');
+
+  const feeNotice = document.getElementById('fee-notice');
+  feeNotice.innerHTML = `<strong>⚠️ ${fees.late_fee_amount} late fee</strong> on ${fees.applies_to} submitted after ${fees.late_fee_cutoff}. Staff wait onsite for order confirmations.`;
+
+  // --- Missing Item ---
+  setText('missing-ops-email', dir.ops.address);
+  setText('missing-ops-people', '— ' + dir.ops.people);
+  const verifyList = document.getElementById('missing-verify-list');
+  verifyList.innerHTML = wf.missing_item_verify_steps.split('·').map(s => `<li>${s.trim()}</li>`).join('');
+  setText('missing-req-email-2b', dir.requests.address);
+  setText('missing-ops-email-2b', dir.ops.address);
+  setText('missing-ops-action-email', dir.ops.address);
+
+  // --- Credit ---
+  setText('credit-ops-email', dir.ops.address);
+  setText('credit-ops-people', '— ' + dir.ops.people);
+  setText('credit-ops-action-email', dir.ops.address);
+  document.querySelectorAll('.credit-submit-window').forEach(el => el.textContent = wf.credit_submit_window);
+  document.querySelectorAll('.credit-response-window').forEach(el => el.textContent = wf.credit_response_window);
+
+  // --- QC ---
+  setText('qc-ops-email', dir.ops.address);
+  setText('qc-ops-credit-email', dir.ops.address);
+  setText('qc-ops-action-email', dir.ops.address);
+
+  // --- Ad Hoc ---
+  setText('adhoc-req-email', dir.requests.address);
+  setText('adhoc-req-people', '— ' + dir.requests.people);
+  setText('adhoc-subject-format', wf.adhoc_subject_format);
+  setText('adhoc-subject-example', wf.adhoc_subject_example);
+  setText('adhoc-req-action-email', dir.requests.address);
+  setText('adhoc-req-email-step', dir.requests.address);
+  setText('adhoc-subject-step', wf.adhoc_subject_format);
+  document.querySelectorAll('.adhoc-cutoff').forEach(el => el.textContent = wf.adhoc_cutoff);
+
+  // --- Incorrect Order ---
+  setText('incorrect-req-email', dir.requests.address);
+  setText('incorrect-req-people', '— ' + dir.requests.people);
+  setText('incorrect-subject-format', wf.adjustment_subject_format);
+  setText('incorrect-subject-example', wf.adjustment_subject_example);
+  setText('incorrect-req-action-email', dir.requests.address);
+  setText('incorrect-req-email-step', dir.requests.address);
+  setText('incorrect-subject-step', wf.adjustment_subject_format);
+  setText('incorrect-table-req-email', dir.requests.address);
+
+  const lateFeeLabelEl = document.getElementById('late-fee-label');
+  const lateFeeDescEl = document.getElementById('late-fee-desc');
+  if(lateFeeLabelEl) lateFeeLabelEl.textContent = `💰 ${fees.late_fee_amount} Late Fee`;
+  if(lateFeeDescEl) lateFeeDescEl.textContent = `${fees.applies_to} submitted after ${fees.late_fee_cutoff} receive a ${fees.late_fee_amount} late fee. Staff wait onsite for order submissions to confirm next-morning delivery. Submit before ${fees.late_fee_cutoff} to avoid the fee and ensure smooth processing.`;
+}
+
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if(el) el.textContent = val;
+}
+
+// Issue card interactions
+document.querySelectorAll('.issue-card').forEach(card => {
+  card.addEventListener('click', () => {
+    const id = card.dataset.issue;
+    document.querySelectorAll('.issue-card').forEach(c => c.classList.remove('active'));
+    card.classList.add('active');
+    document.querySelectorAll('.flow').forEach(f => {
+      f.classList.remove('active');
+      if(f.id === id){ f.classList.add('active'); setTimeout(() => f.scrollIntoView({behavior:'smooth',block:'start'}), 100); }
+    });
+  });
+});
+
+loadContent();
+</script>
+</body>
+</html>

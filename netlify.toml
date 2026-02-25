@@ -1,0 +1,92 @@
+# Spaccio East — Ordering Protocol Website
+## Setup Guide
+
+---
+
+## Files in this ZIP
+
+| File | What it does |
+|------|-------------|
+| `index.html` | Your main website |
+| `content.json` | All editable content (emails, deadlines, fees) |
+| `admin/index.html` | The CMS login page (your /admin panel) |
+| `admin/config.yml` | Tells the CMS what fields are editable |
+| `netlify.toml` | Deployment settings for Netlify |
+
+---
+
+## Step-by-Step Setup
+
+### STEP 1 — Create a GitHub account
+1. Go to **github.com** and click **Sign up**
+2. Choose a free plan
+3. Verify your email
+
+### STEP 2 — Create a new repository
+1. Click the **+** button (top right) → **New repository**
+2. Name it: `spaccio-east-ops` (or anything you like)
+3. Make it **Public**
+4. Click **Create repository**
+
+### STEP 3 — Upload all files
+1. On your new repository page, click **uploading an existing file**
+2. Drag and drop ALL files from this ZIP (keep the folder structure — admin folder goes in as-is)
+3. Click **Commit changes**
+
+> ⚠️ Make sure the `admin` folder uploads with both files inside it:
+> - `admin/index.html`
+> - `admin/config.yml`
+
+### STEP 4 — Connect to Netlify
+1. Go to **netlify.com** and sign up (use your GitHub account to sign in — easiest)
+2. Click **Add new site** → **Import an existing project**
+3. Click **GitHub** and authorize Netlify
+4. Select your `spaccio-east-ops` repository
+5. Leave all build settings as-is — click **Deploy site**
+6. Wait ~1 minute. Netlify gives you a URL like `https://amazing-einstein-abc123.netlify.app`
+
+That URL is your shareable link! ✅
+
+### STEP 5 — Enable Netlify CMS login
+1. In Netlify, go to **Site configuration** → **Identity**
+2. Click **Enable Identity**
+3. Under **Registration**, set to **Invite only**
+4. Go to **Identity** → **Services** → **Git Gateway** → click **Enable Git Gateway**
+5. Go to **Identity** → **Invite users** → enter your email → click **Send invite**
+6. Check your email and accept the invite — set a password
+
+### STEP 6 — Access your admin panel
+1. Go to: `https://YOUR-SITE-URL.netlify.app/admin`
+2. Log in with your email and password
+3. Click **"Site Content"** in the left sidebar
+4. Edit any field → click **Save** → click **Publish**
+5. Changes go live in about 30 seconds ✨
+
+---
+
+## How to Make Edits After Setup
+
+1. Go to `your-site-url.netlify.app/admin`
+2. Log in
+3. Click **Site Content**
+4. Edit the Email Directory, Deadlines, Fees, or Workflow Settings
+5. Hit **Save** then **Publish**
+
+Changes publish automatically. No code, no uploads needed.
+
+---
+
+## Sharing the Site
+
+Send your team this URL (replace with your actual Netlify URL):
+```
+https://YOUR-SITE-NAME.netlify.app
+```
+
+They can bookmark it — no login required to view.
+
+---
+
+## Need Help?
+
+Contact support via the thumbs-down on any Claude message or start a new chat.
